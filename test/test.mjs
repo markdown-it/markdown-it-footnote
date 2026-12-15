@@ -1,6 +1,7 @@
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
 import assert from 'node:assert'
+import { describe, it } from 'node:test'
 import markdownit from 'markdown-it'
 import testgen from 'markdown-it-testgen'
 

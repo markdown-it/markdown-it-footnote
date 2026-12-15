@@ -1,7 +1,7 @@
 'use strict'
-/* eslint-env mocha */
 
 const assert = require('node:assert')
+const { describe, it } = require('node:test')
 const fn = require('../')
 
 describe('CJS', () => {
