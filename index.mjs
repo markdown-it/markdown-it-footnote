@@ -5,6 +5,19 @@
 /// /////////////////////////////////////////////////////////////////////////////
 // Renderer partials
 
+function render_attrs (token, className, slf) {
+  if (!token.attrs) return ` class="${className}"`
+
+  // Merge classes without modifying the token.
+  const attrs = [['class', className]]
+  for (const attr of token.attrs) {
+    if (attr[0] === 'class') attrs[0][1] += ` ${attr[1]}`
+    else attrs.push(attr)
+  }
+
+  return slf.renderAttrs({ attrs })
+}
+
 function render_footnote_anchor_name (tokens, idx, options, env/*, slf */) {
   const n = Number(tokens[idx].meta.id + 1).toString()
   let prefix = ''
@@ -29,7 +42,8 @@ function render_footnote_ref (tokens, idx, options, env, slf) {
 
   if (tokens[idx].meta.subId > 0) refid += `:${tokens[idx].meta.subId}`
 
-  return `<sup class="footnote-ref"><a href="#fn${id}" id="fnref${refid}">${caption}</a></sup>`
+  const attrs = render_attrs(tokens[idx], 'footnote-ref', slf)
+  return `<sup${attrs}><a href="#fn${id}" id="fnref${refid}">${caption}</a></sup>`
 }
 
 function render_footnote_block_open (tokens, idx, options) {
@@ -47,7 +61,8 @@ function render_footnote_open (tokens, idx, options, env, slf) {
 
   if (tokens[idx].meta.subId > 0) id += `:${tokens[idx].meta.subId}`
 
-  return `<li id="fn${id}" class="footnote-item">`
+  const attrs = render_attrs(tokens[idx], 'footnote-item', slf)
+  return `<li id="fn${id}"${attrs}>`
 }
 
 function render_footnote_close () {
@@ -59,8 +74,9 @@ function render_footnote_anchor (tokens, idx, options, env, slf) {
 
   if (tokens[idx].meta.subId > 0) id += `:${tokens[idx].meta.subId}`
 
+  const attrs = render_attrs(tokens[idx], 'footnote-backref', slf)
   /* ↩ with escape code to prevent display as Apple Emoji on iOS */
-  return ` <a href="#fnref${id}" class="footnote-backref">\u21a9\uFE0E</a>`
+  return ` <a href="#fnref${id}"${attrs}>\u21a9\uFE0E</a>`
 }
 
 export default function footnote_plugin (md) {

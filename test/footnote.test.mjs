@@ -1,5 +1,6 @@
+import assert from 'node:assert/strict'
 import { fileURLToPath } from 'node:url'
-import { describe } from 'node:test'
+import { describe, it } from 'node:test'
 import markdownit from 'markdown-it'
 import { generateTests } from './helpers.mjs'
 
@@ -17,4 +18,24 @@ describe('custom docId in env', function () {
 
   // Now check that using `env.docId` works to prefix IDs
   generateTests(fileURLToPath(new URL('fixtures/footnote-prefixed.txt', import.meta.url)), md, { docId: 'test-doc-id' })
+})
+
+it('renders token attributes on the corresponding footnote elements (#61)', function () {
+  const md = markdownit().use(footnote)
+  const env = {}
+  const tokens = md.parse('^[note]', env)
+  const ref = tokens.find(t => t.type === 'inline').children[0]
+  const item = tokens.find(t => t.type === 'footnote_open')
+  const anchor = tokens.find(t => t.type === 'footnote_anchor')
+
+  ref.attrPush(['class', 'extra'])
+  item.attrSet('data-label', 'a & b')
+  anchor.attrJoin('class', 'back')
+  anchor.attrSet('aria-label', 'Back to text')
+
+  const html = md.renderer.render(tokens, md.options, env)
+  assert.match(html, /<sup class="footnote-ref extra"><a href="#fn1" id="fnref1">/)
+  assert.match(html, /<li id="fn1" class="footnote-item" data-label="a &amp; b">/)
+  assert.match(html, /<a href="#fnref1" class="footnote-backref back" aria-label="Back to text">/)
+  assert.equal(ref.attrGet('class'), 'extra')
 })
