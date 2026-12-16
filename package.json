@@ -30,7 +30,7 @@
   "scripts": {
     "lint": "eslint .",
     "build": "rollup -c",
-    "test": "npm run lint && npm run build && c8 --exclude dist --exclude test -r text -r html -r lcov node --test",
+    "test": "npm run lint && npm run build && c8 --exclude dist --exclude test -r text -r html -r lcov node --test test/cjs.js test/test.mjs",
     "prepublishOnly": "npm run lint && npm run build"
   },
   "devDependencies": {
@@ -40,7 +40,6 @@
     "c8": "^12.0.0",
     "eslint": "^10.17.0",
     "markdown-it": "^15.1.0",
-    "markdown-it-testgen": "^0.1.6",
     "neostandard": "^0.14.2",
     "rollup": "^4.71.1"
   }
