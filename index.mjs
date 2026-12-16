@@ -67,16 +67,16 @@ export default function footnote_plugin (md) {
   const parseLinkLabel = md.helpers.parseLinkLabel
   const isSpace = md.utils.isSpace
 
-  md.renderer.rules.footnote_ref          = render_footnote_ref
-  md.renderer.rules.footnote_block_open   = render_footnote_block_open
-  md.renderer.rules.footnote_block_close  = render_footnote_block_close
-  md.renderer.rules.footnote_open         = render_footnote_open
-  md.renderer.rules.footnote_close        = render_footnote_close
-  md.renderer.rules.footnote_anchor       = render_footnote_anchor
+  md.renderer.rules.footnote_ref = render_footnote_ref
+  md.renderer.rules.footnote_block_open = render_footnote_block_open
+  md.renderer.rules.footnote_block_close = render_footnote_block_close
+  md.renderer.rules.footnote_open = render_footnote_open
+  md.renderer.rules.footnote_close = render_footnote_close
+  md.renderer.rules.footnote_anchor = render_footnote_anchor
 
   // helpers (only used in other rules, no tokens are attached to those)
-  md.renderer.rules.footnote_caption      = render_footnote_caption
-  md.renderer.rules.footnote_anchor_name  = render_footnote_anchor_name
+  md.renderer.rules.footnote_caption = render_footnote_caption
+  md.renderer.rules.footnote_anchor_name = render_footnote_anchor_name
 
   // Process footnote block definition
   function footnote_def (state, startLine, endLine, silent) {
@@ -109,7 +109,7 @@ export default function footnote_plugin (md) {
     state.env.footnotes.refs[`:${label}`] = -1
 
     const token_fref_o = new state.Token('footnote_reference_open', '', 1)
-    token_fref_o.meta  = { label }
+    token_fref_o.meta = { label }
     token_fref_o.level = state.level++
     state.tokens.push(token_fref_o)
 
@@ -313,7 +313,7 @@ export default function footnote_plugin (md) {
         tokens.push(token_i)
 
         const token_pc = new state.Token('paragraph_close', 'p', -1)
-        token_pc.block    = true
+        token_pc.block = true
         tokens.push(token_pc)
       } else if (list[i].label) {
         tokens = refTokens[`:${list[i].label}`]
