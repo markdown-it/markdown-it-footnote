@@ -281,30 +281,27 @@ export default function footnote_plugin (md) {
 
   // Glue footnote tokens to end of token stream
   function footnote_tail (state) {
-    let tokens
-    let current
-    let currentLabel
-    let insideRef = false
-    const refTokens = {}
-
     if (!state.env.footnotes) { return }
 
-    state.tokens = state.tokens.filter(function (tok) {
+    const refTokens = {}
+    const body = []
+    const parents = []
+    let current = body
+
+    // After a definition, resume writing to the document or the enclosing note.
+    for (const tok of state.tokens) {
       if (tok.type === 'footnote_reference_open') {
-        insideRef = true
+        parents.push(current)
         current = []
-        currentLabel = tok.meta.label
-        return false
-      }
-      if (tok.type === 'footnote_reference_close') {
-        insideRef = false
         // prepend ':' to avoid conflict with Object.prototype members
-        refTokens[':' + currentLabel] = current
-        return false
+        refTokens[`:${tok.meta.label}`] = current
+      } else if (tok.type === 'footnote_reference_close') {
+        current = parents.pop()
+      } else {
+        current.push(tok)
       }
-      if (insideRef) { current.push(tok) }
-      return !insideRef
-    })
+    }
+    state.tokens = body
 
     if (!state.env.footnotes.list) { return }
     const list = state.env.footnotes.list
@@ -316,6 +313,7 @@ export default function footnote_plugin (md) {
       token_fo.meta = { id: i, label: list[i].label }
       state.tokens.push(token_fo)
 
+      let tokens
       if (list[i].tokens) {
         tokens = []
 

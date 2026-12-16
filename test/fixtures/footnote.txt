@@ -282,3 +282,27 @@ foo[^1] bar[^2].
 </ol>
 </section>
 .
+
+
+Footnote definition between paragraphs of another footnote (#68)
+.
+[^b] [^a]
+
+[^a]: First paragraph.
+
+    [^b]: Separate note.
+
+    Second paragraph.
+.
+<p><sup class="footnote-ref"><a href="#fn1" id="fnref1">[1]</a></sup> <sup class="footnote-ref"><a href="#fn2" id="fnref2">[2]</a></sup></p>
+<hr class="footnotes-sep">
+<section class="footnotes">
+<ol class="footnotes-list">
+<li id="fn1" class="footnote-item"><p>Separate note. <a href="#fnref1" class="footnote-backref">↩</a></p>
+</li>
+<li id="fn2" class="footnote-item"><p>First paragraph.</p>
+<p>Second paragraph. <a href="#fnref2" class="footnote-backref">↩</a></p>
+</li>
+</ol>
+</section>
+.
