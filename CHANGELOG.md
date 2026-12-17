@@ -1,3 +1,11 @@
+4.1.0 / 2026-12-17
+------------------
+
+- Render attributes from `footnote_ref`, `footnote_open` and `footnote_anchor`
+  tokens, #61.
+- Fix lost or misplaced content around nested footnote definitions, #68.
+
+
 4.0.0 / 2023-12-06
 ------------------
 
