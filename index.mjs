@@ -198,28 +198,40 @@ export default function footnote_plugin (md) {
     // parser failed to find ']', so it's not a valid note
     if (labelEnd < 0) return false
 
-    // We found the end of the link, and know for a fact it's a valid link;
-    // so all that's left to do is to call tokenizer.
-    //
     if (!silent) {
       if (!state.env.footnotes) state.env.footnotes = {}
       if (!state.env.footnotes.list) state.env.footnotes.list = []
-      const footnoteId = state.env.footnotes.list.length
-      const tokens = []
 
-      state.md.inline.parse(
-        state.src.slice(labelStart, labelEnd),
-        state.md,
-        state.env,
-        tokens
-      )
-
+      // Reserve this note's id before nested notes add their own entries.
+      const list = state.env.footnotes.list
+      const note = { content: state.src.slice(labelStart, labelEnd), tokens: [] }
       const token = state.push('footnote_ref', '', 0)
-      token.meta = { id: footnoteId }
+      token.meta = { id: list.length }
+      list.push(note)
 
-      state.env.footnotes.list[footnoteId] = {
-        content: state.src.slice(labelStart, labelEnd),
-        tokens
+      if (labelStart < labelEnd) {
+        // As in markdown-it's image rule, keep the source and cached bracket
+        // positions, but give this note its own tokens and emphasis delimiters.
+        const { tokens, tokens_meta, delimiters, _prev_delimiters, level, linkLevel } = state
+
+        state.pos = labelStart
+        state.posMax = labelEnd
+        state.tokens = note.tokens
+        state.tokens_meta = []
+        state.delimiters = []
+        state._prev_delimiters = []
+        state.level = state.pendingLevel = 0
+        state.linkLevel = 0
+
+        state.md.inline.tokenize(state)
+        for (const rule of state.md.inline.ruler2.getRules('')) { rule(state) }
+
+        state.tokens = tokens
+        state.tokens_meta = tokens_meta
+        state.delimiters = delimiters
+        state._prev_delimiters = _prev_delimiters
+        state.level = state.pendingLevel = level
+        state.linkLevel = linkLevel
       }
     }
 

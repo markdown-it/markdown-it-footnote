@@ -74,3 +74,15 @@ it('rejects tabs, opening brackets and carets in footnote labels', function () {
     assert.equal(md.renderInline(ref, env), ref)
   }
 })
+
+it('shares the inline parser state across nested footnotes', function () {
+  const md = markdownit().use(footnote)
+  const states = new Set()
+  md.inline.ruler2.push('track_states', state => { states.add(state) })
+
+  const html = md.render('*before ^[outer ^[**inner**]] after*')
+  assert.equal(states.size, 1)
+  assert.match(html, /<em>before .* after<\/em>/)
+  assert.match(html, /outer <sup class="footnote-ref"><a href="#fn2"/)
+  assert.match(html, /<li id="fn2" class="footnote-item"><p><strong>inner<\/strong>/)
+})
