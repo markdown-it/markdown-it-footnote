@@ -39,3 +39,25 @@ it('renders token attributes on the corresponding footnote elements (#61)', func
   assert.match(html, /<a href="#fnref1" class="footnote-backref back" aria-label="Back to text">/)
   assert.equal(ref.attrGet('class'), 'extra')
 })
+
+it('appends inline and referenced footnotes in place', function () {
+  const md = markdownit().use(footnote)
+  let updates = 0
+
+  // The array should change only when definitions are removed from the body.
+  md.core.ruler.before('footnote_tail', 'count_updates', state => {
+    let tokens = state.tokens
+    Object.defineProperty(state, 'tokens', {
+      get: () => tokens,
+      set (value) {
+        tokens = value
+        updates++
+      }
+    })
+  })
+
+  const tokens = md.parse('^[one] [^ref] ^[three]\n\n[^ref]: two', {})
+  const content = tokens.filter(t => t.type === 'inline').map(t => t.content)
+  assert.deepEqual(content.slice(1), ['one', 'two', 'three'])
+  assert.equal(updates, 1)
+})

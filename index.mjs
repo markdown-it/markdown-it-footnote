@@ -313,27 +313,24 @@ export default function footnote_plugin (md) {
       token_fo.meta = { id: i, label: list[i].label }
       state.tokens.push(token_fo)
 
-      let tokens
       if (list[i].tokens) {
-        tokens = []
-
         const token_po = new state.Token('paragraph_open', 'p', 1)
         token_po.block = true
-        tokens.push(token_po)
 
         const token_i = new state.Token('inline', '', 0)
         token_i.children = list[i].tokens
         token_i.content = list[i].content
-        tokens.push(token_i)
 
         const token_pc = new state.Token('paragraph_close', 'p', -1)
         token_pc.block = true
-        tokens.push(token_pc)
-      } else if (list[i].label) {
-        tokens = refTokens[`:${list[i].label}`]
-      }
 
-      if (tokens) state.tokens = state.tokens.concat(tokens)
+        state.tokens.push(token_po, token_i, token_pc)
+      } else if (list[i].label) {
+        const tokens = refTokens[`:${list[i].label}`]
+        if (tokens) {
+          for (const token of tokens) state.tokens.push(token)
+        }
+      }
 
       let lastParagraph
 
