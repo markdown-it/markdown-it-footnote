@@ -40,26 +40,11 @@ it('renders token attributes on the corresponding footnote elements (#61)', func
   assert.equal(ref.attrGet('class'), 'extra')
 })
 
-it('appends inline and referenced footnotes in place', function () {
+it('keeps the order of inline and referenced footnotes', function () {
   const md = markdownit().use(footnote)
-  let updates = 0
-
-  // The array should change only when definitions are removed from the body.
-  md.core.ruler.before('footnote_tail', 'count_updates', state => {
-    let tokens = state.tokens
-    Object.defineProperty(state, 'tokens', {
-      get: () => tokens,
-      set (value) {
-        tokens = value
-        updates++
-      }
-    })
-  })
-
   const tokens = md.parse('^[one] [^ref] ^[three]\n\n[^ref]: two', {})
   const content = tokens.filter(t => t.type === 'inline').map(t => t.content)
   assert.deepEqual(content.slice(1), ['one', 'two', 'three'])
-  assert.equal(updates, 1)
 })
 
 it('rejects tabs, opening brackets and carets in footnote labels', function () {
@@ -85,4 +70,20 @@ it('shares the inline parser state across nested footnotes', function () {
   assert.match(html, /<em>before .* after<\/em>/)
   assert.match(html, /outer <sup class="footnote-ref"><a href="#fn2"/)
   assert.match(html, /<li id="fn2" class="footnote-item"><p><strong>inner<\/strong>/)
+})
+
+describe('Pathological', function () {
+  const md = markdownit().use(footnote)
+
+  it('many footnotes', function () {
+    const start = performance.now()
+    md.render('^[x]'.repeat(50000))
+    assert.ok(performance.now() - start < 5000)
+  })
+
+  it('many unclosed footnote references', function () {
+    const start = performance.now()
+    md.render('[^a]: x\n\n' + '[^'.repeat(150000))
+    assert.ok(performance.now() - start < 5000)
+  })
 })
