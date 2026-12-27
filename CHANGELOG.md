@@ -1,3 +1,16 @@
+4.2.0 / 2026-12-27
+------------------
+
+- This release relies on recent fixes in `markdown-it`. Please upgrade to
+  the latest 15.x or 14.x release.
+- [Security] Fix quadratic processing time when collecting footnotes at the
+  end of a document.
+- [Security] Prevent quadratic scanning of unclosed footnote references.
+- [Security] Avoid repeated scans when parsing nested inline footnotes.
+- Reject tabs, `[` and `^` in footnote labels to match Pandoc.
+- Preserve the content of nested inline footnotes and give each its own number.
+
+
 4.1.0 / 2026-12-17
 ------------------
 
