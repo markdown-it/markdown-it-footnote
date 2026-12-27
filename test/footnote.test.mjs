@@ -61,3 +61,16 @@ it('appends inline and referenced footnotes in place', function () {
   assert.deepEqual(content.slice(1), ['one', 'two', 'three'])
   assert.equal(updates, 1)
 })
+
+it('rejects tabs, opening brackets and carets in footnote labels', function () {
+  const md = markdownit().use(footnote)
+
+  for (const label of ['a\tb', 'a[b', 'a^b']) {
+    const ref = `[^${label}]`
+    assert.equal(md.render(`${ref}: two words`), `<p>${ref}: two words</p>\n`)
+
+    // Check the reference even when the definition was supplied externally.
+    const env = { footnotes: { refs: { [`:${label}`]: -1 } } }
+    assert.equal(md.renderInline(ref, env), ref)
+  }
+})

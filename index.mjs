@@ -79,6 +79,24 @@ function render_footnote_anchor (tokens, idx, options, env, slf) {
   return ` <a href="#fnref${id}"${attrs}>\u21a9\uFE0E</a>`
 }
 
+// Return the closing bracket of a Pandoc footnote marker [^label], or -1.
+function find_footnote_label_end (src, start, max) {
+  if (start + 4 > max) return -1
+  if (src.charCodeAt(start) !== 0x5B /* [ */) return -1
+  if (src.charCodeAt(start + 1) !== 0x5E /* ^ */) return -1
+
+  for (let pos = start + 2; pos < max; pos++) {
+    const ch = src.charCodeAt(pos)
+    if (ch === 0x5D /* ] */) return pos === start + 2 ? -1 : pos
+
+    // Stop at '[' so successive markers cannot scan the same suffix.
+    if (ch === 0x5B /* [ */ || ch === 0x5E /* ^ */) return -1
+    if (ch === 0x20 || ch === 0x09 || ch === 0x0A || ch === 0x0D) return -1
+  }
+
+  return -1
+}
+
 export default function footnote_plugin (md) {
   const parseLinkLabel = md.helpers.parseLinkLabel
   const isSpace = md.utils.isSpace
@@ -98,30 +116,14 @@ export default function footnote_plugin (md) {
   function footnote_def (state, startLine, endLine, silent) {
     const start = state.bMarks[startLine] + state.tShift[startLine]
     const max = state.eMarks[startLine]
-
-    // line should be at least 5 chars - "[^x]:"
-    if (start + 4 > max) return false
-
-    if (state.src.charCodeAt(start) !== 0x5B/* [ */) return false
-    if (state.src.charCodeAt(start + 1) !== 0x5E/* ^ */) return false
-
-    let pos
-
-    for (pos = start + 2; pos < max; pos++) {
-      if (state.src.charCodeAt(pos) === 0x20) return false
-      if (state.src.charCodeAt(pos) === 0x5D /* ] */) {
-        break
-      }
-    }
-
-    if (pos === start + 2) return false // no empty footnote labels
-    if (pos + 1 >= max || state.src.charCodeAt(++pos) !== 0x3A /* : */) return false
+    const labelEnd = find_footnote_label_end(state.src, start, max)
+    if (labelEnd < 0 || labelEnd + 1 >= max) return false
+    if (state.src.charCodeAt(labelEnd + 1) !== 0x3A /* : */) return false
     if (silent) return true
-    pos++
 
     if (!state.env.footnotes) state.env.footnotes = {}
     if (!state.env.footnotes.refs) state.env.footnotes.refs = {}
-    const label = state.src.slice(start + 2, pos - 2)
+    const label = state.src.slice(start + 2, labelEnd)
     state.env.footnotes.refs[`:${label}`] = -1
 
     const token_fref_o = new state.Token('footnote_reference_open', '', 1)
@@ -134,9 +136,10 @@ export default function footnote_plugin (md) {
     const oldSCount = state.sCount[startLine]
     const oldParentType = state.parentType
 
-    const posAfterColon = pos
-    const initial = state.sCount[startLine] + pos - (state.bMarks[startLine] + state.tShift[startLine])
+    const posAfterColon = labelEnd + 2
+    const initial = state.sCount[startLine] + posAfterColon - start
     let offset = initial
+    let pos = posAfterColon
 
     while (pos < max) {
       const ch = state.src.charCodeAt(pos)
@@ -227,31 +230,14 @@ export default function footnote_plugin (md) {
 
   // Process footnote references ([^...])
   function footnote_ref (state, silent) {
+    if (!state.env.footnotes || !state.env.footnotes.refs) return false
+
     const max = state.posMax
     const start = state.pos
+    const labelEnd = find_footnote_label_end(state.src, start, max)
+    if (labelEnd < 0) return false
 
-    // should be at least 4 chars - "[^x]"
-    if (start + 3 > max) return false
-
-    if (!state.env.footnotes || !state.env.footnotes.refs) return false
-    if (state.src.charCodeAt(start) !== 0x5B/* [ */) return false
-    if (state.src.charCodeAt(start + 1) !== 0x5E/* ^ */) return false
-
-    let pos
-
-    for (pos = start + 2; pos < max; pos++) {
-      if (state.src.charCodeAt(pos) === 0x20) return false
-      if (state.src.charCodeAt(pos) === 0x0A) return false
-      if (state.src.charCodeAt(pos) === 0x5D /* ] */) {
-        break
-      }
-    }
-
-    if (pos === start + 2) return false // no empty footnote labels
-    if (pos >= max) return false
-    pos++
-
-    const label = state.src.slice(start + 2, pos - 1)
+    const label = state.src.slice(start + 2, labelEnd)
     if (typeof state.env.footnotes.refs[`:${label}`] === 'undefined') return false
 
     if (!silent) {
@@ -274,7 +260,7 @@ export default function footnote_plugin (md) {
       token.meta = { id: footnoteId, subId: footnoteSubId, label }
     }
 
-    state.pos = pos
+    state.pos = labelEnd + 1
     state.posMax = max
     return true
   }
